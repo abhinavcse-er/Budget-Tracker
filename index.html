@@ -34,10 +34,14 @@
 @keyframes orbit{to{transform:rotate(360deg)}}
 @keyframes scan{0%,100%{transform:scaleX(.2);opacity:.35}50%{transform:scaleX(1);opacity:1}}
 @keyframes flare{to{transform:scale(1.55);opacity:.2}}
+.sound-toggle{display:block;width:100%;margin-top:8px;padding:9px 12px;font-size:11px;letter-spacing:.7px;color:#a9bad3;border-color:#34445e;background:#101a2d}
+.sound-toggle[aria-pressed="false"]{color:#71809a;border-color:#29364b}
+.lockbox .sound-toggle:hover{border-color:var(--mint);color:var(--mint)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 @media(prefers-reduced-motion:reduce){.lock:before,.lockbox,.lockbox .brand,.lockbox:before,.cinema-orbit,.cinema-flare{animation:none!important}}
 </style></head>
 <body>
-<section id="lock" class="lock"><div class="cinema-orbit"></div><div class="cinema-flare"></div><div class="lockbox"><div class="eyebrow" style="text-align:center;letter-spacing:3px">MISSION CONTROL · 2027—29</div><div class="brand">budget<b>ly.</b></div><p>Every rupee has a mission. Take command of your money.</p><label for="pin">Access passcode</label><input id="pin" type="password" placeholder="Enter your passcode" autocomplete="current-password"><p id="lockmsg" class="small"></p><button class="primary" onclick="unlock()">Enter command center&nbsp; ↗</button><div class="noticebox notice">Cinematic screen lock only — not secure account authentication. Avoid storing sensitive information.</div></div></section>
+<section id="lock" class="lock"><div class="cinema-orbit"></div><div class="cinema-flare"></div><div class="lockbox"><div class="eyebrow" style="text-align:center;letter-spacing:3px">MISSION CONTROL · 2027—29</div><div class="brand">budget<b>ly.</b></div><p>Every rupee has a mission. Take command of your money.</p><label for="pin">Access passcode</label><input id="pin" type="password" placeholder="Enter your passcode" autocomplete="current-password"><p id="lockmsg" class="small" aria-live="polite"></p><button id="soundToggle" class="ghost sound-toggle" type="button" aria-pressed="true" onclick="toggleSound()">♫ Sound effects: ON</button><button class="primary" onclick="playCue('enter');unlock()">Enter command center&nbsp; ↗</button><div class="noticebox notice">Cinematic screen lock only — not secure account authentication. Avoid storing sensitive information.</div></div></section>
 <main id="app" class="wrap hidden">
 <header class="top"><div><div class="brand">budget<b>ly.</b></div><div class="brandline">PERSONAL FINANCE WORKSPACE · 2027—2029</div></div><div class="top-actions"><button onclick="exportCSV()">↓ CSV</button><button onclick="backup()">Backup</button><button onclick="document.getElementById('restoreFile').click()">Restore</button><input id="restoreFile" class="hidden" type="file" accept="application/json" onchange="restore(event)"><button class="ghost" onclick="lockApp()">Lock ↗</button></div></header>
 <div class="hero"><div><div class="eyebrow">Your money, in focus</div><h1>Good evening. Let’s stay on track.</h1><p>Your complete budget plan from January 2027 to April 2029.</p></div><span class="pill" id="today"></span></div>
@@ -62,12 +66,25 @@
 <div class="footer">Made for mindful money management · Data stays in this browser · Backup regularly</div>
 </main>
 <script>
+// Short, user-initiated cinematic UI cues. No autoplay or background audio.
+let soundEnabled=true,audioContext=null;
+function playCue(kind){
+ if(!soundEnabled)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  audioContext=audioContext||new AC();if(audioContext.state==='suspended')audioContext.resume();
+  const now=audioContext.currentTime;
+  const notes=kind==='enter'?[{f:392,t:0,d:.12},{f:523.25,t:.11,d:.14},{f:659.25,t:.23,d:.22}]:kind==='error'?[{f:220,t:0,d:.13},{f:164.81,t:.14,d:.18}]:[{f:660,t:0,d:.055}];
+  notes.forEach(n=>{const o=audioContext.createOscillator(),g=audioContext.createGain();o.type='sine';o.frequency.setValueAtTime(n.f,now+n.t);g.gain.setValueAtTime(.0001,now+n.t);g.gain.exponentialRampToValueAtTime(.045,now+n.t+.012);g.gain.exponentialRampToValueAtTime(.0001,now+n.t+n.d);o.connect(g);g.connect(audioContext.destination);o.start(now+n.t);o.stop(now+n.t+n.d+.02)});
+ }catch(e){/* Audio is optional; login must work when unavailable. */}
+}
+function toggleSound(){soundEnabled=!soundEnabled;const b=$('soundToggle');b.textContent=soundEnabled?'♫ Sound effects: ON':'♫ Sound effects: OFF';b.setAttribute('aria-pressed',String(soundEnabled));if(soundEnabled)playCue('tap')}
 const PASSWORD='budget',KEY='budgetTrackerData';
 const seed=[['Jan 2027',6929],['Feb 2027',3679],['Mar 2027',2979],['Apr 2027',3529],['May 2027',2979],['Jun 2027',2979],['Jul 2027',7229],['Aug 2027',2979],['Sep 2027',2979],['Oct 2027',3529],['Nov 2027',2979],['Dec 2027',2979],['Jan 2028',8229],['Feb 2028',2979],['Mar 2028',2979],['Apr 2028',3529],['May 2028',2979],['Jun 2028',2979],['Jul 2028',7229],['Aug 2028',2979],['Sep 2028',2979],['Oct 2028',3529],['Nov 2028',2979],['Dec 2028',2979],['Jan 2029',7229],['Feb 2029',2979],['Mar 2029',2979],['Apr 2029',3529]];
 const cats={'Room rent':36400,'Semester forms':18500,'NPTEL':2000,'Recharge':10612,'Gas':5500,'Grocery':21800,'Emergency fund':14000};
 let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}if(!data||!Array.isArray(data.plan)||!Array.isArray(data.transactions))data={plan:seed.map(([month,amount])=>({month,amount,paid:false})),transactions:[]};
 const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}),save=()=>localStorage.setItem(KEY,JSON.stringify(data));
-function unlock(){if($('pin').value===PASSWORD){$('lock').classList.add('hidden');$('app').classList.remove('hidden');$('lockmsg').textContent='';render()}else $('lockmsg').textContent='Password is not correct. Please try again.'}
+function unlock(){if($('pin').value===PASSWORD){$('lock').classList.add('hidden');$('app').classList.remove('hidden');$('lockmsg').textContent='';render()}else{$('lockmsg').textContent='Password is not correct. Please try again.';playCue('error')}}
 function lockApp(){$('pin').value='';$('app').classList.add('hidden');$('lock').classList.remove('hidden')}
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
 function render(){let total=data.plan.reduce((s,x)=>s+Number(x.amount||0),0),paid=data.plan.filter(x=>x.paid).reduce((s,x)=>s+Number(x.amount||0),0),income=data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense=data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0),pct=total?paid/total*100:0;$('planned').textContent=money(total);$('paid').textContent=money(paid);$('pending').textContent=money(total-paid);$('balance').textContent=money(income-expense);$('paidFoot').textContent=pct.toFixed(1)+'% of total plan';$('cashFoot').textContent=money(income)+' income · '+money(expense)+' spent';$('planPercent').textContent=pct.toFixed(1)+'%';$('planProgress').style.width=pct+'%';$('today').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});renderPlan();renderTx();renderCats();renderInsights()}
