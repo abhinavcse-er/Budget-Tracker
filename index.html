@@ -111,6 +111,49 @@ function playCue(kind){
  }catch(e){/* Audio is optional; login must work when unavailable. */}
 }
 function toggleSound(){soundEnabled=!soundEnabled;const b=$('soundToggle');b.textContent=soundEnabled?'♫ Sound effects: ON':'♫ Sound effects: OFF';b.setAttribute('aria-pressed',String(soundEnabled));if(soundEnabled)playCue('tap')}
+function reactToPass(input){
+ const n=input.value.length,energy=Math.min(100,Math.round(n/16*100));
+ $('keyCount').textContent=n+' CHARS';
+ $('energyValue').textContent=String(energy).padStart(2,'0')+'%';
+ $('energyFill').style.width=energy+'%';
+ $('signalStatus').textContent=n===0?'AWAITING YOUR SIGNAL':n<6?'WEAK SIGNAL · KEEP GOING':n<12?'SIGNAL STABILIZING':'PORTAL CHARGING';
+ $('guardian').classList.toggle('has-signal',n>0);
+ if(n>0)playCue('tap');
+}
+function setGuardianFocus(on){$('guardian').classList.toggle('is-guarded',on)}
+function togglePasswordVisibility(){
+ const input=$('pin'),btn=$('revealPass'),show=input.type==='password';
+ input.type=show?'text':'password';
+ btn.textContent=show?'⊘':'◉';
+ btn.setAttribute('aria-pressed',String(show));
+ btn.setAttribute('aria-label',show?'Hide password':'Show password');
+ input.focus();
+}
+function startPortal(){
+ const button=$('enterWorld');
+ if(button.disabled)return;
+ button.disabled=true;
+ button.querySelector('span').textContent='OPENING PORTAL…';
+ $('lock').classList.remove('has-error');
+ $('lock').classList.add('portal-opening');
+ $('lockmsg').textContent='The guardian is checking your access…';
+ playCue('enter');
+ setTimeout(()=>{
+  $('lock').classList.remove('portal-opening');
+  button.disabled=false;
+  button.querySelector('span').textContent='ENTER THE WORLD';
+  unlock();
+  if(!$('lock').classList.contains('hidden')){
+   $('lock').classList.add('has-error');
+   $('guardian').classList.add('is-error');
+   $('lockmsg').textContent='Access denied. Check your key and try again.';
+   playCue('error');
+   setTimeout(()=>$('guardian').classList.remove('is-error'),500);
+  }else{
+   $('guardian').classList.add('is-success');
+  }
+ },650);
+}
 const PASSWORD='budget',KEY='budgetTrackerData';
 const seed=[['Jan 2027',6929],['Feb 2027',3679],['Mar 2027',2979],['Apr 2027',3529],['May 2027',2979],['Jun 2027',2979],['Jul 2027',7229],['Aug 2027',2979],['Sep 2027',2979],['Oct 2027',3529],['Nov 2027',2979],['Dec 2027',2979],['Jan 2028',8229],['Feb 2028',2979],['Mar 2028',2979],['Apr 2028',3529],['May 2028',2979],['Jun 2028',2979],['Jul 2028',7229],['Aug 2028',2979],['Sep 2028',2979],['Oct 2028',3529],['Nov 2028',2979],['Dec 2028',2979],['Jan 2029',7229],['Feb 2029',2979],['Mar 2029',2979],['Apr 2029',3529]];
 const cats={'Room rent':36400,'Semester forms':18500,'NPTEL':2000,'Recharge':10612,'Gas':5500,'Grocery':21800,'Emergency fund':14000};
@@ -118,7 +161,7 @@ let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}if(!data|
 const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}),save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 function unlock(){if($('pin').value===PASSWORD){$('lock').classList.add('hidden');$('app').classList.remove('hidden');$('lockmsg').textContent='';render()}else{$('lockmsg').textContent='Password is not correct. Please try again.';playCue('error')}}
 function lockApp(){$('pin').value='';$('app').classList.add('hidden');$('lock').classList.remove('hidden')}
-$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();startPortal()}});
 function render(){let total=data.plan.reduce((s,x)=>s+Number(x.amount||0),0),paid=data.plan.filter(x=>x.paid).reduce((s,x)=>s+Number(x.amount||0),0),income=data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense=data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0),pct=total?paid/total*100:0;$('planned').textContent=money(total);$('paid').textContent=money(paid);$('pending').textContent=money(total-paid);$('balance').textContent=money(income-expense);$('paidFoot').textContent=pct.toFixed(1)+'% of total plan';$('cashFoot').textContent=money(income)+' income · '+money(expense)+' spent';$('planPercent').textContent=pct.toFixed(1)+'%';$('planProgress').style.width=pct+'%';$('today').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});renderPlan();renderTx();renderCats();renderInsights()}
 function renderPlan(){let f=$('yearFilter').value;$('planRows').innerHTML=data.plan.map((x,i)=>({...x,i})).filter(x=>f==='all'||x.month.includes(f)).map(x=>'<tr><td class="month">'+x.month+'</td><td><input aria-label="Planned amount" style="width:105px;padding:7px" type="number" min="0" value="'+Number(x.amount||0)+'" onchange="editPlan('+x.i+',this.value)"></td><td><span class="status '+(x.paid?'paid':'pending')+'">'+(x.paid?'✓ Paid':'Pending')+'</span></td><td><button class="mini-btn" onclick="togglePaid('+x.i+')">'+(x.paid?'Undo':'Mark paid')+'</button></td></tr>').join('')||'<tr><td colspan="4" class="empty">No months found.</td></tr>'}
 function editPlan(i,v){data.plan[i].amount=Math.max(0,Number(v)||0);save();render()}
