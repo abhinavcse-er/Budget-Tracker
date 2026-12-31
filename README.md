@@ -10,7 +10,9 @@ A responsive personal finance dashboard for the January 2027–April 2029 budget
 - Rule-based spending insights, including highest expense category and monthly plan alerts.
 - Savings goals with target dates, progress tracking, and manual contributions.
 - Category spending breakdown and yearly budget overview.
-- CSV transaction export and versioned JSON backup/restore with schema validation, record limits, and legacy-backup compatibility.
+- CSV transaction export with spreadsheet-formula injection mitigation.
+- Versioned JSON backup/restore with schema validation, strict calendar dates, record limits, and legacy-backup compatibility.
+- Failed browser-storage writes roll back in-memory changes instead of leaving the dashboard showing unsaved financial edits.
 - Optional password-encrypted backups using PBKDF2-SHA-256 and AES-256-GCM; the backup passphrase is never stored by the app.
 - Browser-local persistence and installable PWA shell.
 
@@ -27,7 +29,7 @@ Transactions, budgets, and goals are stored in this browser's localStorage. Ther
 A production finance app needs a separate backend (for example, Supabase Auth + Postgres), owner-scoped Row Level Security policies, secure session handling, and verified backup/restore. Do not put a Supabase service-role/secret key in this static frontend.
 
 ## Deploy
-The repository deploys to GitHub Pages using `.github/workflows/pages.yml` on pushes to `main`. The site can be installed from a supported browser using **Install app** or **Add to Home Screen**. HTTPS is required for service-worker/offline support.
+The repository deploys to GitHub Pages using `.github/workflows/pages.yml` on pushes to `main`. The workflow parses the inline app JavaScript and runs regression checks for the device passcode, PBKDF2 verifier, backup validation, date validation, CSV formula protection, and failed-save rollback. The site can be installed from a supported browser using **Install app** or **Add to Home Screen**. HTTPS is required for service-worker/offline support.
 
 ## Development notes
 This project currently uses plain HTML, CSS, and JavaScript; it does not require a frontend build step. Validate the inline JavaScript before publishing and verify the latest GitHub Actions Pages deployment after each change.
