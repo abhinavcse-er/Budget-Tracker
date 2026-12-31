@@ -64,6 +64,48 @@
 @media(max-width:390px){.game-lock{padding:0 12px}.sound-chip{padding:8px;font-size:8px}.game-brand{font-size:17px}.game-intro h1{font-size:42px}.panel-title h2{font-size:21px}.game-foot span:nth-child(2){display:none}}
 @media(prefers-reduced-motion:reduce){.game-lock *, .game-lock *:before,.game-lock *:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}.game-lock .portal-flash{display:none}}
 
+
+/* Finance-first dashboard */
+.finance-layout{grid-template-columns:1.15fr .85fr}
+.finance-panel,.goals-panel{min-width:0}
+.finance-panel .panel-head select{width:auto;min-width:125px;max-width:160px}
+.finance-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.finance-kpi{background:#0d1729;border:1px solid #2b3b54;border-radius:13px;padding:12px;min-width:0}
+.finance-kpi span{display:block;font-size:9px;font-weight:800;letter-spacing:1.2px;color:var(--muted)}
+.finance-kpi b{display:block;font:800 clamp(15px,2vw,21px) Manrope,sans-serif;margin-top:8px;overflow-wrap:anywhere}
+.finance-chart-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:21px 0 11px;font-size:12px}
+.cashflow-chart{height:146px;display:flex;align-items:stretch;justify-content:space-around;gap:10px;padding:10px 5px 0;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#27334c66 36px)}
+.chart-month{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px}
+.chart-bars{height:108px;display:flex;align-items:flex-end;justify-content:center;gap:4px;width:100%}
+.chart-bar{width:min(17px,38%);min-height:2px;border-radius:5px 5px 0 0;transition:height .3s}
+.chart-bar.income{background:linear-gradient(180deg,#9af4d3,#36a985)}
+.chart-bar.expense{background:linear-gradient(180deg,#ffb0ba,#d95f79)}
+.chart-month small{font-size:9px;color:var(--muted);white-space:nowrap}
+.chart-legend{display:flex;gap:15px;margin-top:10px;color:var(--muted);font-size:10px}
+.chart-legend span{display:flex;align-items:center;gap:6px}
+.chart-legend i{width:8px;height:8px;border-radius:50%}
+.legend-income{background:#63d4ae}.legend-expense{background:#ee8297}
+.finance-insight{margin-top:14px;padding:12px 13px;border:1px solid #7ce6c025;background:#7ce6c00b;border-radius:12px;color:#b7c8d8;font-size:11px;line-height:1.65}
+.finance-insight strong{color:var(--mint)}
+.finance-insight.warning{border-color:#ffcf8340;background:#ffcf830c}
+.goal-form{display:grid;gap:2px;margin-bottom:15px}
+.goal-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.goal-submit{width:100%;margin-top:10px}
+.goals-list{display:grid;gap:10px}
+.goal-item{padding:13px;border:1px solid var(--line);border-radius:13px;background:#0d1729}
+.goal-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.goal-name{font-weight:800;font-size:12px;overflow-wrap:anywhere}
+.goal-meta{font-size:10px;color:var(--muted);margin-top:4px}
+.goal-amounts{font-size:11px;color:#c8d8e7;white-space:nowrap;text-align:right}
+.goal-progress{height:7px;background:#2b3a50;border-radius:20px;overflow:hidden;margin:11px 0 9px}
+.goal-progress i{display:block;height:100%;background:linear-gradient(90deg,#43b994,#a0f2d1);border-radius:20px}
+.goal-actions{display:flex;gap:6px;justify-content:space-between;align-items:center}
+.goal-actions small{font-size:10px;color:var(--muted)}
+.goal-actions button{font-size:10px;padding:6px 9px}
+.goal-empty{padding:20px 8px;text-align:center;border:1px dashed #3b4c65;border-radius:12px;color:var(--muted);font-size:11px}
+@media(max-width:850px){.finance-layout{grid-template-columns:1fr}}
+@media(max-width:520px){.finance-kpis{gap:6px}.finance-kpi{padding:9px}.finance-kpi span{font-size:8px}.finance-kpi b{font-size:14px}.finance-chart-title{align-items:start;flex-direction:column;gap:4px}.goal-fields{grid-template-columns:1fr 1fr}.cashflow-chart{gap:5px}.chart-bars{gap:3px}}
+
 </style></head>
 <body>
 <section id="lock" class="lock game-lock">
@@ -83,6 +125,30 @@
 <div class="card"><div class="metric-label">Still pending</div><div class="metric amber" id="pending">₹0</div><div class="metric-foot">Remaining planned payments</div></div>
 <div class="card"><div class="metric-label">Actual cash flow</div><div class="metric blue" id="balance">₹0</div><div class="metric-foot" id="cashFoot">Income minus expenses</div></div>
 </section>
+<div class="layout finance-layout">
+<section class="panel finance-panel">
+ <div class="panel-head"><div><div class="eyebrow">Financial overview</div><h2>Cash flow & spending</h2></div><select id="financeMonth" aria-label="Select month" onchange="renderFinance()"><option value="all">All time</option></select></div>
+ <div class="finance-kpis">
+  <div class="finance-kpi"><span>INCOME</span><b id="financeIncome" class="mint">₹0</b></div>
+  <div class="finance-kpi"><span>EXPENSES</span><b id="financeExpense" class="red">₹0</b></div>
+  <div class="finance-kpi"><span>NET CASH FLOW</span><b id="financeNet">₹0</b></div>
+ </div>
+ <div class="finance-chart-title"><b>Recent monthly movement</b><span class="muted small">Income vs expenses</span></div>
+ <div id="cashflowChart" class="cashflow-chart" aria-label="Recent monthly income and expense chart"></div>
+ <div class="chart-legend"><span><i class="legend-income"></i>Income</span><span><i class="legend-expense"></i>Expenses</span></div>
+ <div id="financeInsight" class="finance-insight" aria-live="polite">Add transactions to see your financial insights.</div>
+</section>
+<section class="panel goals-panel">
+ <div class="panel-head"><div><div class="eyebrow">Plan with purpose</div><h2>Savings goals</h2></div><span class="pill" id="goalCount">0 goals</span></div>
+ <form class="goal-form" onsubmit="event.preventDefault();addGoal()">
+  <div><label for="goalName">Goal name</label><input id="goalName" maxlength="45" placeholder="Emergency fund, trip..." required></div>
+  <div class="goal-fields"><div><label for="goalTarget">Target (₹)</label><input id="goalTarget" type="number" min="1" step="1" placeholder="10000" required></div><div><label for="goalDeadline">Target date</label><input id="goalDeadline" type="date"></div></div>
+  <button class="primary goal-submit" type="submit">＋ Create savings goal</button>
+ </form>
+ <div id="goalsList" class="goals-list"></div>
+ <p class="notice">Goal contributions are tracked separately from expenses, so adding savings here does not change cash-flow totals.</p>
+</section>
+</div>
 <div class="layout">
 <section class="panel"><div class="panel-head"><h2>Monthly budget plan</h2><div class="sectionbar"><select id="yearFilter" onchange="renderPlan()"><option value="all">All years</option><option>2027</option><option>2028</option><option>2029</option></select></div></div><div class="tablewrap"><table><thead><tr><th>MONTH</th><th>PLANNED</th><th>STATUS</th><th></th></tr></thead><tbody id="planRows"></tbody></table></div><div style="margin-top:14px"><div class="rowline"><span class="muted small">Overall plan completion</span><b class="small" id="planPercent">0%</b></div><div class="progress" style="margin-top:7px"><i id="planProgress" style="width:0%"></i></div></div></section>
 <section class="panel"><div class="panel-head"><h2>Add a transaction</h2><span class="pill">Quick entry</span></div><div class="formgrid"><div><label>Transaction type</label><select id="txType"><option value="expense">Expense</option><option value="income">Income</option></select></div><div><label>Amount (₹)</label><input id="txAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div><div><label>Category</label><select id="txCategory"><option>Room rent</option><option>Semester forms</option><option>NPTEL</option><option>Recharge</option><option>Gas</option><option>Grocery</option><option>Emergency fund</option><option>Food</option><option>Travel</option><option>Other</option></select></div><div><label>Date</label><input id="txDate" type="date"></div><div class="full"><label>Note (optional)</label><input id="txNote" placeholder="What was this for?"></div><div class="full"><button class="primary" style="width:100%;margin-top:12px" onclick="addTx()">＋ Save transaction</button></div></div><p id="txMsg" class="notice"></p></section>
@@ -157,12 +223,75 @@ function startPortal(){
 const PASSWORD='budget',KEY='budgetTrackerData';
 const seed=[['Jan 2027',6929],['Feb 2027',3679],['Mar 2027',2979],['Apr 2027',3529],['May 2027',2979],['Jun 2027',2979],['Jul 2027',7229],['Aug 2027',2979],['Sep 2027',2979],['Oct 2027',3529],['Nov 2027',2979],['Dec 2027',2979],['Jan 2028',8229],['Feb 2028',2979],['Mar 2028',2979],['Apr 2028',3529],['May 2028',2979],['Jun 2028',2979],['Jul 2028',7229],['Aug 2028',2979],['Sep 2028',2979],['Oct 2028',3529],['Nov 2028',2979],['Dec 2028',2979],['Jan 2029',7229],['Feb 2029',2979],['Mar 2029',2979],['Apr 2029',3529]];
 const cats={'Room rent':36400,'Semester forms':18500,'NPTEL':2000,'Recharge':10612,'Gas':5500,'Grocery':21800,'Emergency fund':14000};
-let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}if(!data||!Array.isArray(data.plan)||!Array.isArray(data.transactions))data={plan:seed.map(([month,amount])=>({month,amount,paid:false})),transactions:[]};
+let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}if(!data||!Array.isArray(data.plan)||!Array.isArray(data.transactions))data={plan:seed.map(([month,amount])=>({month,amount,paid:false})),transactions:[]};if(!Array.isArray(data.goals))data.goals=[];
 const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}),save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 function unlock(){if($('pin').value===PASSWORD){$('lock').classList.add('hidden');$('app').classList.remove('hidden');$('lockmsg').textContent='';render()}else{$('lockmsg').textContent='Password is not correct. Please try again.';playCue('error')}}
 function lockApp(){$('pin').value='';$('app').classList.add('hidden');$('lock').classList.remove('hidden')}
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();startPortal()}});
-function render(){let total=data.plan.reduce((s,x)=>s+Number(x.amount||0),0),paid=data.plan.filter(x=>x.paid).reduce((s,x)=>s+Number(x.amount||0),0),income=data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense=data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0),pct=total?paid/total*100:0;$('planned').textContent=money(total);$('paid').textContent=money(paid);$('pending').textContent=money(total-paid);$('balance').textContent=money(income-expense);$('paidFoot').textContent=pct.toFixed(1)+'% of total plan';$('cashFoot').textContent=money(income)+' income · '+money(expense)+' spent';$('planPercent').textContent=pct.toFixed(1)+'%';$('planProgress').style.width=pct+'%';$('today').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});renderPlan();renderTx();renderCats();renderInsights()}
+function monthKeyFromLabel(label){
+ const parts=String(label||'').split(' '),months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const index=months.indexOf(parts[0]);return index<0?'':parts[1]+'-'+String(index+1).padStart(2,'0');
+}
+function renderFinance(){
+ const select=$('financeMonth'),previous=select.value||'all';
+ const keys=new Set(data.plan.map(p=>monthKeyFromLabel(p.month)).filter(Boolean));
+ data.transactions.forEach(t=>{if(t.date&&/^\d{4}-\d{2}$/.test(t.date.slice(0,7)))keys.add(t.date.slice(0,7))});
+ const sorted=[...keys].sort();
+ select.innerHTML='<option value="all">All time</option>'+sorted.map(k=>'<option value="'+k+'">'+new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'})+'</option>').join('');
+ select.value=previous==='all'||keys.has(previous)?previous:'all';
+ const month=select.value,items=data.transactions.filter(t=>month==='all'||(t.date||'').slice(0,7)===month);
+ const income=items.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount||0),0);
+ const expense=items.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount||0),0),net=income-expense;
+ $('financeIncome').textContent=money(income);$('financeExpense').textContent=money(expense);$('financeNet').textContent=money(net);
+ $('financeNet').className=net>=0?'mint':'red';
+ const monthRows=sorted.slice(-6),max=Math.max(1,...monthRows.flatMap(k=>['income','expense'].map(type=>data.transactions.filter(t=>t.type===type&&(t.date||'').slice(0,7)===k).reduce((s,t)=>s+Number(t.amount||0),0))));
+ $('cashflowChart').innerHTML=monthRows.length?monthRows.map(k=>{
+  const inc=data.transactions.filter(t=>t.type==='income'&&(t.date||'').slice(0,7)===k).reduce((s,t)=>s+Number(t.amount||0),0);
+  const exp=data.transactions.filter(t=>t.type==='expense'&&(t.date||'').slice(0,7)===k).reduce((s,t)=>s+Number(t.amount||0),0);
+  const ih=Math.max(2,inc/max*100),eh=Math.max(2,exp/max*100);
+  return '<div class="chart-month"><div class="chart-bars"><i class="chart-bar income" title="Income '+money(inc)+'" style="height:'+ih+'%"></i><i class="chart-bar expense" title="Expenses '+money(exp)+'" style="height:'+eh+'%"></i></div><small>'+new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'short'})+'</small></div>';
+ }).join(''):'<div class="empty">Your monthly chart will appear after you add transactions.</div>';
+ let message='Add income and expense transactions to unlock a useful cash-flow summary.';
+ if(items.length){
+  const spendBy={};items.filter(t=>t.type==='expense').forEach(t=>spendBy[t.category]=(spendBy[t.category]||0)+Number(t.amount||0));
+  const top=Object.entries(spendBy).sort((a,b)=>b[1]-a[1])[0];
+  const plan=month==='all'?null:data.plan.find(p=>monthKeyFromLabel(p.month)===month);
+  if(top)message='Largest expense category: <strong>'+esc(top[0])+'</strong> at <strong>'+money(top[1])+'</strong>. ';
+  else message='No expense transactions in this period. ';
+  if(net<0)message+='Expenses are higher than income by <strong>'+money(Math.abs(net))+'</strong>.';
+  else if(income>0)message+='You retained <strong>'+((net/income)*100).toFixed(1)+'%</strong> of recorded income before any untracked spending.';
+  if(plan&&expense>Number(plan.amount||0))message+=' <strong>Budget alert:</strong> expenses exceed the monthly plan by '+money(expense-Number(plan.amount||0))+'.';
+  else if(plan&&expense>=Number(plan.amount||0)*.8&&Number(plan.amount||0)>0)message+=' <strong>Heads-up:</strong> you have used at least 80% of this month’s plan.';
+ }
+ $('financeInsight').innerHTML=message;
+ $('financeInsight').classList.toggle('warning',!!(month!=='all'&&(()=>{const p=data.plan.find(x=>monthKeyFromLabel(x.month)===month);return p&&expense>Number(p.amount||0)})()));
+}
+function addGoal(){
+ const name=$('goalName').value.trim(),target=Number($('goalTarget').value),deadline=$('goalDeadline').value;
+ if(!name||!Number.isFinite(target)||target<=0){alert('Enter a goal name and a target greater than zero.');return}
+ data.goals.unshift({id:Date.now(),name,target,saved:0,deadline});
+ save();$('goalName').value='';$('goalTarget').value='';$('goalDeadline').value='';renderGoals();
+}
+function renderGoals(){
+ const goals=Array.isArray(data.goals)?data.goals:[];$('goalCount').textContent=goals.length+' '+(goals.length===1?'goal':'goals');
+ $('goalsList').innerHTML=goals.map(g=>{
+  const target=Math.max(1,Number(g.target)||1),saved=Math.max(0,Number(g.saved)||0),pct=Math.min(100,saved/target*100);
+  const due=g.deadline?' · Target '+new Date(g.deadline+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'';
+  return '<div class="goal-item"><div class="goal-top"><div><div class="goal-name">'+esc(g.name)+'</div><div class="goal-meta">'+esc(due.replace(/^ · /,''))+'</div></div><div class="goal-amounts">'+money(saved)+' / '+money(target)+'</div></div><div class="goal-progress"><i style="width:'+pct+'%"></i></div><div class="goal-actions"><small>'+pct.toFixed(1)+'% completed</small><span><button class="mini-btn" onclick="addGoalFunds('+g.id+')">＋ Add savings</button> <button class="mini-btn danger" onclick="deleteGoal('+g.id+')">Remove</button></span></div></div>';
+ }).join('')||'<div class="goal-empty">No savings goals yet. Create your first goal above.</div>';
+}
+function addGoalFunds(id){
+ const goal=data.goals.find(g=>g.id===id);if(!goal)return;
+ const raw=prompt('How much did you save towards '+goal.name+'? (₹)','');
+ if(raw===null)return;const amount=Number(raw);
+ if(!Number.isFinite(amount)||amount<=0){alert('Enter a valid amount greater than zero.');return}
+ goal.saved=Number(goal.saved||0)+amount;save();renderGoals();
+}
+function deleteGoal(id){
+ if(!confirm('Remove this savings goal?'))return;
+ data.goals=data.goals.filter(g=>g.id!==id);save();renderGoals();
+}
+function render(){let total=data.plan.reduce((s,x)=>s+Number(x.amount||0),0),paid=data.plan.filter(x=>x.paid).reduce((s,x)=>s+Number(x.amount||0),0),income=data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense=data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0),pct=total?paid/total*100:0;$('planned').textContent=money(total);$('paid').textContent=money(paid);$('pending').textContent=money(total-paid);$('balance').textContent=money(income-expense);$('paidFoot').textContent=pct.toFixed(1)+'% of total plan';$('cashFoot').textContent=money(income)+' income · '+money(expense)+' spent';$('planPercent').textContent=pct.toFixed(1)+'%';$('planProgress').style.width=pct+'%';$('today').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});renderPlan();renderTx();renderCats();renderInsights();renderFinance();renderGoals()}
 function renderPlan(){let f=$('yearFilter').value;$('planRows').innerHTML=data.plan.map((x,i)=>({...x,i})).filter(x=>f==='all'||x.month.includes(f)).map(x=>'<tr><td class="month">'+x.month+'</td><td><input aria-label="Planned amount" style="width:105px;padding:7px" type="number" min="0" value="'+Number(x.amount||0)+'" onchange="editPlan('+x.i+',this.value)"></td><td><span class="status '+(x.paid?'paid':'pending')+'">'+(x.paid?'✓ Paid':'Pending')+'</span></td><td><button class="mini-btn" onclick="togglePaid('+x.i+')">'+(x.paid?'Undo':'Mark paid')+'</button></td></tr>').join('')||'<tr><td colspan="4" class="empty">No months found.</td></tr>'}
 function editPlan(i,v){data.plan[i].amount=Math.max(0,Number(v)||0);save();render()}
 function togglePaid(i){data.plan[i].paid=!data.plan[i].paid;save();render()}
