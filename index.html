@@ -227,8 +227,14 @@ const cats={'Room rent':36400,'Semester forms':18500,'NPTEL':2000,'Recharge':106
 let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}if(!data||!Array.isArray(data.plan)||!Array.isArray(data.transactions))data={plan:seed.map(([month,amount])=>({month,amount,paid:false})),transactions:[]};if(!Array.isArray(data.goals))data.goals=[];
 const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(error){console.error(error);alert('Browser storage is full or unavailable. Download a backup and free some space.');return false}}
-function snapshotData(){return JSON.stringify(data)}
-function rollbackSave(snapshot){if(save())return true;try{data=JSON.parse(snapshot)}catch{}return false}
+function snapshotData(){
+ return JSON.stringify(data);
+}
+function rollbackSave(snapshot){
+ if(save())return true;
+ try{data=JSON.parse(snapshot)}catch{}
+ return false;
+}
 function validDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value}
 function validateBackup(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Backup must contain a JSON object.');
