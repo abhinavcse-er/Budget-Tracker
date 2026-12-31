@@ -1,4 +1,4 @@
-const CACHE='budget-tracker-v4';
+const CACHE='budget-tracker-v5';
 const PRECACHE=['./','./index.html','./manifest.webmanifest'];
 
 self.addEventListener('install',event=>{
