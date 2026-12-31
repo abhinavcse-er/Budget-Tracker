@@ -11,6 +11,7 @@ A responsive personal finance dashboard for the January 2027–April 2029 budget
 - Savings goals with target dates, progress tracking, and manual contributions.
 - Category spending breakdown and yearly budget overview.
 - CSV transaction export and versioned JSON backup/restore with schema validation, record limits, and legacy-backup compatibility.
+- Optional password-encrypted backups using PBKDF2-SHA-256 and AES-256-GCM; the backup passphrase is never stored by the app.
 - Browser-local persistence and installable PWA shell.
 
 ## Data compatibility
@@ -21,7 +22,7 @@ Savings-goal contributions are tracked separately from income/expense transactio
 ## Security boundary — important
 GitHub Pages hosts static frontend files. The current `budget` passcode is checked in browser JavaScript and is only a casual screen lock. It is visible to anyone who inspects the published source and does not protect data from someone with access to the same browser profile.
 
-Transactions, budgets, and goals are stored in this browser's localStorage. There is no cloud database, server-side authentication, multi-device sync, or server-enforced access control yet. Do not store bank credentials, card numbers, identity documents, or other highly sensitive information here. Download a JSON backup regularly and keep it in a secure location. Restore rejects malformed records and oversized files; keep an independent copy because browser storage can still be cleared by the user or browser.
+Transactions, budgets, and goals are stored in this browser's localStorage. There is no cloud database, server-side authentication, multi-device sync, or server-enforced access control yet. Do not store bank credentials, card numbers, identity documents, or other highly sensitive information here. Download a JSON backup regularly and keep it in a secure location. Restore rejects malformed records and oversized files; keep an independent copy because browser storage can still be cleared by the user or browser. Encrypted backups protect the exported file, not the app's live localStorage. A lost encrypted-backup passphrase cannot be recovered, so keep it separately and use a strong, unique passphrase.
 
 A production finance app needs a separate backend (for example, Supabase Auth + Postgres), owner-scoped Row Level Security policies, secure session handling, and verified backup/restore. Do not put a Supabase service-role/secret key in this static frontend.
 
