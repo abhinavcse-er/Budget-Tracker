@@ -230,7 +230,6 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}c
 function snapshotData(){return JSON.stringify(data)}
 function rollbackSave(snapshot){if(save())return true;try{data=JSON.parse(snapshot)}catch{}return false}
 function validDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value}
-function validDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00'))}
 function validateBackup(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Backup must contain a JSON object.');
  const source=input.data&&typeof input.data==='object'?input.data:input;
@@ -412,7 +411,12 @@ function deleteTx(id){if(confirm('Delete this transaction permanently?')){const 
 function renderInsights(){const months=data.plan.map(p=>{const key=p.month.split(' ')[0]+' '+p.month.split(' ')[1];const [mon,yr]=p.month.split(' ');const idx=new Date(yr+' '+mon+' 1').getMonth();const spent=data.transactions.filter(t=>t.type==='expense'&&t.date&&t.date.slice(0,7)===yr+'-'+String(idx+1).padStart(2,'0')).reduce((s,t)=>s+Number(t.amount||0),0);return {...p,spent}});$('monthlyActual').innerHTML=months.map(x=>'<tr><td class="month">'+x.month+'</td><td>'+money(x.amount)+'</td><td class="'+(x.spent>x.amount?'red':'mint')+'">'+money(x.spent)+'</td><td class="'+(x.amount-x.spent<0?'red':'muted')+'">'+money(x.amount-x.spent)+'</td></tr>').join('');const years=[2027,2028,2029].map(y=>({year:y,total:data.plan.filter(p=>p.month.endsWith(String(y))).reduce((s,p)=>s+Number(p.amount||0),0)}));const max=Math.max(...years.map(x=>x.total),1);$('yearOverview').innerHTML=years.map(x=>'<div><div class="cat-top"><b>'+x.year+'</b><b>'+money(x.total)+'</b></div><div class="track"><span style="width:'+(x.total/max*100)+'%"></span></div></div>').join('')}
 function renderCats(){$('categories').innerHTML=Object.entries(cats).map(([name,amount])=>{let actual=data.transactions.filter(x=>x.type==='expense'&&x.category===name).reduce((s,x)=>s+Number(x.amount||0),0),pct=Math.min(100,actual/amount*100);return '<div><div class="cat-top"><b>'+name+'</b><span class="muted">'+money(actual)+' <span class="muted">/ '+money(amount)+'</span></span></div><div class="track"><span style="width:'+pct+'%"></span></div></div>'}).join('')}
 function download(name,content,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function exportCSV(){const safeCell=value=>{let text=String(value??'');if(/^[\\s]*[=+\\-@\\t\\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"'};const rows=[['Date','Type','Category','Amount','Note'],...data.transactions.map(x=>[x.date,x.type,x.category,x.amount,x.note||''])];const csv=rows.map(row=>row.map(safeCell).join(',')).join('\\r\\n');download('budget-transactions.csv','\\ufeff'+csv,'text/csv;charset=utf-8')}
+function exportCSV(){
+ const safeCell=value=>{let text=String(value??'');const first=text.trimStart()[0];if(['=','+','-','@','\t','\r'].includes(first))text="'"+text;return '"'+text.replaceAll('"','""')+'"'}
+ const rows=[['Date','Type','Category','Amount','Note'],...data.transactions.map(x=>[x.date,x.type,x.category,x.amount,x.note||''])];
+ const csv=rows.map(row=>row.map(safeCell).join(',')).join('\r\n');
+ download('budget-transactions.csv','\ufeff'+csv,'text/csv;charset=utf-8');
+}
 const BACKUP_KDF_ITERATIONS=310000;
 const BACKUP_AAD=new TextEncoder().encode('Budgetly encrypted backup v1');
 function bytesToBase64(bytes){
