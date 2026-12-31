@@ -229,7 +229,7 @@ function save(){
  try{localStorage.setItem(KEY,JSON.stringify(data));return true}
  catch(error){console.error('Budgetly could not save data',error);alert('Browser storage is full or unavailable. Download a JSON backup, free some space, and try again.');return false}
 }
-function validDate(value){return typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00'))}
+function validDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00'))}
 function validateBackup(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Backup must contain a JSON object.');
  const source=input.data&&typeof input.data==='object'?input.data:input;
