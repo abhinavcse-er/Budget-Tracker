@@ -21,7 +21,7 @@ assert.match(script, /ACCESS_MIN_LENGTH\s*=\s*8/,
   'device passcodes must be at least 8 characters');
 assert.match(script, /IDLE_LOCK_MS\s*=\s*5\s*\*\s*60\s*\*\s*1000/,
   'the app must retain the five-minute idle lock');
-assert.match(script, /id="pinConfirm"/,
+assert.match(html, /id="pinConfirm"/,
   'first-time passcode setup must include a confirmation field');
 assert.match(script, /budgetTrackerData/,
   'the existing local financial data key must be preserved');
@@ -55,3 +55,27 @@ const anotherSalt = Uint8Array.from(salt, value => value ^ 0xff);
 const salted = await deriveAccessHash(passcode, anotherSalt, 100000);
 assert.ok(!constantTimeEqual(first, salted), 'different salts must produce different verifiers');
 console.log('PASS: PBKDF2 verifier and comparison tests');
+
+const validDateSource = extractFunction('validDate');
+const validDate = new Function(`${validDateSource}; return validDate;`)();
+assert.ok(validDate('2028-02-29'), 'a real leap-day date must be accepted');
+assert.ok(!validDate('2027-02-29'), 'an impossible leap-day date must be rejected');
+assert.ok(!validDate('2027-13-01'), 'an invalid month must be rejected');
+console.log('PASS: strict calendar date validation');
+
+const csvCellSource = extractFunction('csvCell');
+const csvCell = new Function(`${csvCellSource}; return csvCell;`)();
+assert.equal(csvCell('=1+1'), "\"'=1+1\"", 'formula-leading CSV cells must be neutralized');
+assert.equal(csvCell('  @SUM(A1:A2)'), "\"  @SUM(A1:A2)\"", 'whitespace-prefixed formulas must be neutralized');
+assert.equal(csvCell('normal, value'), "\"normal, value\"", 'ordinary CSV text must remain valid');
+console.log('PASS: CSV formula-injection protection');
+
+const backupSource = extractFunction('validateBackup');
+const validateBackup = new Function(`${backupSource}; return validateBackup;`)();
+const safeBackup = validateBackup({ data: { plan: [{ month: 'Jan 2027', amount: 1200, paid: false }],
+  transactions: [{ id: 1, type: 'expense', amount: 100, category: 'Food', date: '2027-01-02', note: '' }],
+  goals: [{ id: 2, name: 'Laptop', target: 50000, saved: 1000, deadline: '2027-12-31' }] } });
+assert.equal(safeBackup.transactions.length, 1);
+assert.equal(safeBackup.goals.length, 1);
+assert.throws(() => validateBackup({ plan: [], transactions: [{ type: 'other', amount: 5, category: 'x', date: '2027-01-01' }] }));
+console.log('PASS: backup schema validation');
