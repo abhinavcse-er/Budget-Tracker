@@ -79,3 +79,20 @@ assert.equal(safeBackup.transactions.length, 1);
 assert.equal(safeBackup.goals.length, 1);
 assert.throws(() => validateBackup({ plan: [], transactions: [{ type: 'other', amount: 5, category: 'x', date: '2027-01-01' }] }));
 console.log('PASS: backup schema validation');
+
+const saveSource = extractFunction('save');
+const snapshotSource = extractFunction('snapshotData');
+const rollbackSource = extractFunction('rollbackSave');
+let failStorage = true;
+const storageMock = { setItem() { if (failStorage) throw new Error('quota exceeded'); } };
+const rollbackHarness = new Function('localStorage', 'KEY', 'alert', 'console',
+  `let data = { amount: 100 }; ${saveSource}; ${snapshotSource}; ${rollbackSource};
+   return { snapshotData, rollbackSave, setData(value) { data = value; }, getData() { return data; } };`)(
+    storageMock, 'budgetTrackerData', () => {}, { error() {} });
+const previousSnapshot = rollbackHarness.snapshotData();
+rollbackHarness.setData({ amount: 250 });
+assert.equal(rollbackHarness.rollbackSave(previousSnapshot), false,
+  'a failed storage write must report failure');
+assert.deepEqual(rollbackHarness.getData(), { amount: 100 },
+  'a failed storage write must restore the previous in-memory data');
+console.log('PASS: failed saves roll back in-memory financial data');
