@@ -224,7 +224,31 @@ const PASSWORD='budget',KEY='budgetTrackerData';
 const seed=[['Jan 2027',6929],['Feb 2027',3679],['Mar 2027',2979],['Apr 2027',3529],['May 2027',2979],['Jun 2027',2979],['Jul 2027',7229],['Aug 2027',2979],['Sep 2027',2979],['Oct 2027',3529],['Nov 2027',2979],['Dec 2027',2979],['Jan 2028',8229],['Feb 2028',2979],['Mar 2028',2979],['Apr 2028',3529],['May 2028',2979],['Jun 2028',2979],['Jul 2028',7229],['Aug 2028',2979],['Sep 2028',2979],['Oct 2028',3529],['Nov 2028',2979],['Dec 2028',2979],['Jan 2029',7229],['Feb 2029',2979],['Mar 2029',2979],['Apr 2029',3529]];
 const cats={'Room rent':36400,'Semester forms':18500,'NPTEL':2000,'Recharge':10612,'Gas':5500,'Grocery':21800,'Emergency fund':14000};
 let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}if(!data||!Array.isArray(data.plan)||!Array.isArray(data.transactions))data={plan:seed.map(([month,amount])=>({month,amount,paid:false})),transactions:[]};if(!Array.isArray(data.goals))data.goals=[];
-const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}),save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(data));return true}
+ catch(error){console.error('Budgetly could not save data',error);alert('Browser storage is full or unavailable. Download a JSON backup, free some space, and try again.');return false}
+}
+function validDate(value){return typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00'))}
+function validateBackup(input){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Backup must contain a JSON object.');
+ const source=input.data&&typeof input.data==='object'?input.data:input;
+ if(!Array.isArray(source.plan)||!Array.isArray(source.transactions))throw Error('Plan and transactions arrays are required.');
+ if(source.plan.length>500||source.transactions.length>100000)throw Error('Backup exceeds supported record limits.');
+ const plan=source.plan.map((p,i)=>{
+  if(!p||typeof p.month!=='string'||!p.month.trim()||!Number.isFinite(Number(p.amount))||Number(p.amount)<0)throw Error('Invalid budget plan row '+(i+1)+'.');
+  return {month:p.month.trim(),amount:Number(p.amount),paid:Boolean(p.paid)};
+ });
+ const transactions=source.transactions.map((t,i)=>{
+  if(!t||!['income','expense'].includes(t.type)||!Number.isFinite(Number(t.amount))||Number(t.amount)<=0||typeof t.category!=='string'||!t.category.trim()||!validDate(t.date))throw Error('Invalid transaction row '+(i+1)+'.');
+  return {id:Number.isFinite(Number(t.id))?Number(t.id):Date.now()+i,type:t.type,amount:Number(t.amount),category:t.category.trim(),date:t.date,note:typeof t.note==='string'?t.note:''};
+ });
+ const goals=(Array.isArray(source.goals)?source.goals:[]).map((g,i)=>{
+  if(!g||typeof g.name!=='string'||!g.name.trim()||!Number.isFinite(Number(g.target))||Number(g.target)<=0||!Number.isFinite(Number(g.saved||0))||Number(g.saved||0)<0)throw Error('Invalid savings goal '+(i+1)+'.');
+  return {id:Number.isFinite(Number(g.id))?Number(g.id):Date.now()+i,name:g.name.trim(),target:Number(g.target),saved:Number(g.saved||0),deadline:g.deadline&&validDate(g.deadline)?g.deadline:''};
+ });
+ return {plan,transactions,goals};
+}
 function unlock(){if($('pin').value===PASSWORD){$('lock').classList.add('hidden');$('app').classList.remove('hidden');$('lockmsg').textContent='';render()}else{$('lockmsg').textContent='Password is not correct. Please try again.';playCue('error')}}
 function lockApp(){$('pin').value='';$('app').classList.add('hidden');$('lock').classList.remove('hidden')}
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();startPortal()}});
@@ -304,8 +328,29 @@ function renderInsights(){const months=data.plan.map(p=>{const key=p.month.split
 function renderCats(){$('categories').innerHTML=Object.entries(cats).map(([name,amount])=>{let actual=data.transactions.filter(x=>x.type==='expense'&&x.category===name).reduce((s,x)=>s+Number(x.amount||0),0),pct=Math.min(100,actual/amount*100);return '<div><div class="cat-top"><b>'+name+'</b><span class="muted">'+money(actual)+' <span class="muted">/ '+money(amount)+'</span></span></div><div class="track"><span style="width:'+pct+'%"></span></div></div>'}).join('')}
 function download(name,content,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function exportCSV(){let rows=[['Date','Type','Category','Amount','Note'],...data.transactions.map(x=>[x.date,x.type,x.category,x.amount,x.note||''])],csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');download('budget-transactions.csv',csv,'text/csv')}
-function backup(){download('budget-tracker-backup.json',JSON.stringify(data,null,2),'application/json')}
-function restore(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.plan)||!Array.isArray(d.transactions))throw Error();if(confirm('Replace current browser data with this backup?')){data=d;save();render();alert('Backup restored.')}}catch{alert('Invalid backup file.')}};r.readAsText(file);e.target.value=''}
+function backup(){
+ const payload={app:'Budgetly',schemaVersion:2,exportedAt:new Date().toISOString(),data};
+ download('budgetly-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2),'application/json');
+}
+function restore(e){
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(file.size>5*1024*1024){alert('Backup is larger than 5 MB.');e.target.value='';return}
+ const reader=new FileReader();
+ reader.onerror=()=>{alert('Could not read this backup file.');e.target.value=''};
+ reader.onload=()=>{
+  try{
+   const parsed=JSON.parse(reader.result),restored=validateBackup(parsed);
+   const count=restored.transactions.length,goals=restored.goals.length;
+   if(confirm('Replace current data with '+restored.plan.length+' plan rows, '+count+' transactions and '+goals+' savings goals? This cannot be undone unless you have another backup.')){
+    const previous=data;data=restored;
+    if(save()){render();alert('Backup restored and validated successfully.')}
+    else{data=previous;alert('Restore was not saved. Your previous data remains active.')}
+   }
+  }catch(error){alert('Backup rejected: '+(error.message||'invalid format'))}
+  e.target.value='';
+ };
+ reader.readAsText(file);
+}
 $('txDate').value=new Date().toISOString().slice(0,10);
 if('serviceWorker'in navigator){
  window.addEventListener('load',()=>{
