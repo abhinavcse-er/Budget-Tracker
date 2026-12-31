@@ -1,19 +1,32 @@
-# Budget Tracker
+# Budgetly — Personal Finance Workspace
 
-A responsive personal budget planner and transaction tracker for January 2027 through April 2029.
+A responsive personal finance dashboard for the January 2027–April 2029 budget plan.
 
-## Features
-- Monthly planned budget with editable amounts and paid/pending status.
-- Income and expense entries, edit/delete, and category tracking.
-- CSV export and JSON backup/restore.
-- Browser-local persistence and basic offline caching.
-- Installable PWA shell on supported browsers.
+## Finance features
+- Editable monthly budget plan with paid/pending status.
+- Income and expense transactions with category, date, note, edit, delete, search, and filters.
+- Cash-flow overview for all time or a selected month.
+- Six-month income-vs-expense chart.
+- Rule-based spending insights, including highest expense category and monthly plan alerts.
+- Savings goals with target dates, progress tracking, and manual contributions.
+- Category spending breakdown and yearly budget overview.
+- CSV transaction export and JSON backup/restore.
+- Browser-local persistence and installable PWA shell.
 
-## Access and security
-The requested password is `budget`. It is checked in client-side JavaScript and is only a casual screen lock; anyone who can inspect the source can discover it. It is not real authentication and does not protect the stored data from someone with access to the browser profile. Do not enter sensitive financial or identity information.
+## Data compatibility
+The app continues to use the existing `budgetTrackerData` localStorage key and preserves the existing `plan` and `transactions` arrays. Existing browser data is upgraded in place by adding an empty `goals` array when one is not present. JSON backups include savings goals as well as the budget plan and transactions.
 
-## Data storage
-Transactions and plan changes are saved in this browser's localStorage. There is no cloud database or automatic multi-device sync. Use **Backup** regularly and store the JSON file somewhere safe. Browser data clearing may erase the local copy.
+Savings-goal contributions are tracked separately from income/expense transactions. They do not change cash-flow totals and should not be treated as a bank balance.
+
+## Security boundary — important
+GitHub Pages hosts static frontend files. The current `budget` passcode is checked in browser JavaScript and is only a casual screen lock. It is visible to anyone who inspects the published source and does not protect data from someone with access to the same browser profile.
+
+Transactions, budgets, and goals are stored in this browser's localStorage. There is no cloud database, server-side authentication, multi-device sync, or server-enforced access control yet. Do not store bank credentials, card numbers, identity documents, or other highly sensitive information here. Download a JSON backup regularly and keep it in a secure location.
+
+A production finance app needs a separate backend (for example, Supabase Auth + Postgres), owner-scoped Row Level Security policies, secure session handling, and verified backup/restore. Do not put a Supabase service-role/secret key in this static frontend.
 
 ## Deploy
-Enable GitHub Pages for the repository (Settings → Pages → Deploy from a branch → main → /root). The app can then be opened on mobile and installed using the browser's **Add to Home Screen** or **Install app** option. HTTPS is required for service-worker/offline support.
+The repository deploys to GitHub Pages using `.github/workflows/pages.yml` on pushes to `main`. The site can be installed from a supported browser using **Install app** or **Add to Home Screen**. HTTPS is required for service-worker/offline support.
+
+## Development notes
+This project currently uses plain HTML, CSS, and JavaScript; it does not require a frontend build step. Validate the inline JavaScript before publishing and verify the latest GitHub Actions Pages deployment after each change.
