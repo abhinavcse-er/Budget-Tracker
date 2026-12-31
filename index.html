@@ -226,10 +226,10 @@ const seed=[['Jan 2027',6929],['Feb 2027',3679],['Mar 2027',2979],['Apr 2027',35
 const cats={'Room rent':36400,'Semester forms':18500,'NPTEL':2000,'Recharge':10612,'Gas':5500,'Grocery':21800,'Emergency fund':14000};
 let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}if(!data||!Array.isArray(data.plan)||!Array.isArray(data.transactions))data={plan:seed.map(([month,amount])=>({month,amount,paid:false})),transactions:[]};if(!Array.isArray(data.goals))data.goals=[];
 const $=id=>document.getElementById(id),money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
-function save(){
- try{localStorage.setItem(KEY,JSON.stringify(data));return true}
- catch(error){console.error('Budgetly could not save data',error);alert('Browser storage is full or unavailable. Download a JSON backup, free some space, and try again.');return false}
-}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(error){console.error(error);alert('Browser storage is full or unavailable. Download a backup and free some space.');return false}}
+function snapshotData(){return JSON.stringify(data)}
+function rollbackSave(snapshot){if(save())return true;try{data=JSON.parse(snapshot)}catch{}return false}
+function validDate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value}
 function validDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00'))}
 function validateBackup(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Backup must contain a JSON object.');
@@ -377,8 +377,9 @@ function renderFinance(){
 function addGoal(){
  const name=$('goalName').value.trim(),target=Number($('goalTarget').value),deadline=$('goalDeadline').value;
  if(!name||!Number.isFinite(target)||target<=0){alert('Enter a goal name and a target greater than zero.');return}
- data.goals.unshift({id:Date.now(),name,target,saved:0,deadline});
- save();$('goalName').value='';$('goalTarget').value='';$('goalDeadline').value='';renderGoals();
+ if(deadline&&!validDate(deadline)){alert('Enter a valid target date.');return}
+ const previous=snapshotData();data.goals.unshift({id:Date.now(),name,target,saved:0,deadline});if(!rollbackSave(previous))return;
+ $('goalName').value='';$('goalTarget').value='';$('goalDeadline').value='';renderGoals();
 }
 function renderGoals(){
  const goals=Array.isArray(data.goals)?data.goals:[];$('goalCount').textContent=goals.length+' '+(goals.length===1?'goal':'goals');
@@ -393,25 +394,25 @@ function addGoalFunds(id){
  const raw=prompt('How much did you save towards '+goal.name+'? (₹)','');
  if(raw===null)return;const amount=Number(raw);
  if(!Number.isFinite(amount)||amount<=0){alert('Enter a valid amount greater than zero.');return}
- goal.saved=Number(goal.saved||0)+amount;save();renderGoals();
+ const previous=snapshotData();goal.saved=Number(goal.saved||0)+amount;if(rollbackSave(previous))renderGoals();
 }
 function deleteGoal(id){
  if(!confirm('Remove this savings goal?'))return;
- data.goals=data.goals.filter(g=>g.id!==id);save();renderGoals();
+ const previous=snapshotData();data.goals=data.goals.filter(g=>g.id!==id);if(rollbackSave(previous))renderGoals();
 }
 function render(){let total=data.plan.reduce((s,x)=>s+Number(x.amount||0),0),paid=data.plan.filter(x=>x.paid).reduce((s,x)=>s+Number(x.amount||0),0),income=data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense=data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0),pct=total?paid/total*100:0;$('planned').textContent=money(total);$('paid').textContent=money(paid);$('pending').textContent=money(total-paid);$('balance').textContent=money(income-expense);$('paidFoot').textContent=pct.toFixed(1)+'% of total plan';$('cashFoot').textContent=money(income)+' income · '+money(expense)+' spent';$('planPercent').textContent=pct.toFixed(1)+'%';$('planProgress').style.width=pct+'%';$('today').textContent=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});renderPlan();renderTx();renderCats();renderInsights();renderFinance();renderGoals()}
 function renderPlan(){let f=$('yearFilter').value;$('planRows').innerHTML=data.plan.map((x,i)=>({...x,i})).filter(x=>f==='all'||x.month.includes(f)).map(x=>'<tr><td class="month">'+x.month+'</td><td><input aria-label="Planned amount" style="width:105px;padding:7px" type="number" min="0" value="'+Number(x.amount||0)+'" onchange="editPlan('+x.i+',this.value)"></td><td><span class="status '+(x.paid?'paid':'pending')+'">'+(x.paid?'✓ Paid':'Pending')+'</span></td><td><button class="mini-btn" onclick="togglePaid('+x.i+')">'+(x.paid?'Undo':'Mark paid')+'</button></td></tr>').join('')||'<tr><td colspan="4" class="empty">No months found.</td></tr>'}
-function editPlan(i,v){data.plan[i].amount=Math.max(0,Number(v)||0);save();render()}
-function togglePaid(i){data.plan[i].paid=!data.plan[i].paid;save();render()}
-function addTx(){let amount=Number($('txAmount').value);if(!Number.isFinite(amount)||amount<=0){$('txMsg').textContent='Please enter an amount greater than zero.';return}data.transactions.unshift({id:Date.now(),type:$('txType').value,amount,category:$('txCategory').value,date:$('txDate').value||new Date().toISOString().slice(0,10),note:$('txNote').value.trim()});save();$('txAmount').value='';$('txNote').value='';$('txMsg').textContent='Saved successfully on this device.';render()}
+function editPlan(i,v){const amount=Number(v);if(!Number.isFinite(amount)||amount<0){alert('Enter a valid non-negative amount.');render();return}const previous=snapshotData();data.plan[i].amount=amount;if(rollbackSave(previous))render()}
+function togglePaid(i){const previous=snapshotData();data.plan[i].paid=!data.plan[i].paid;if(rollbackSave(previous))render()}
+function addTx(){let amount=Number($('txAmount').value),date=$('txDate').value||new Date().toISOString().slice(0,10);if(!Number.isFinite(amount)||amount<=0){$('txMsg').textContent='Please enter an amount greater than zero.';return}if(!validDate(date)){$('txMsg').textContent='Please choose a valid transaction date.';return}const previous=snapshotData();data.transactions.unshift({id:Date.now(),type:$('txType').value,amount,category:$('txCategory').value,date,note:$('txNote').value.trim()});if(!rollbackSave(previous))return;$('txAmount').value='';$('txNote').value='';$('txMsg').textContent='Saved successfully on this device.';render()}
 function renderTx(){let f=$('txFilter').value,q=$('txSearch').value.toLowerCase();$('transactions').innerHTML=data.transactions.filter(x=>(f==='all'||x.type===f)&&[x.category,x.note,x.date].join(' ').toLowerCase().includes(q)).map(x=>'<div class="tx"><div><div class="tx-title">'+esc(x.category)+'</div><div class="tx-sub">'+esc(x.date)+' · '+esc(x.note||x.type)+'</div></div><div><div class="tx-amount '+(x.type==='income'?'mint':'red')+'">'+(x.type==='income'?'+':'−')+money(x.amount)+'</div><div class="tx-controls"><button class="mini-btn" onclick="editTx('+x.id+')">Edit</button><button class="mini-btn danger" onclick="deleteTx('+x.id+')">Delete</button></div></div></div>').join('')||'<div class="empty">No transactions match this view.</div>'}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function editTx(id){let x=data.transactions.find(t=>t.id===id);if(!x)return;let v=prompt('Amount (₹)',x.amount);if(v===null)return;if(!(Number(v)>0)){alert('Please enter a valid amount.');return}let category=prompt('Category',x.category);if(category===null)return;let date=prompt('Date (YYYY-MM-DD)',x.date);if(date===null)return;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('Use date format YYYY-MM-DD.');return}let note=prompt('Note',x.note||'');if(note===null)return;x.amount=Number(v);x.category=category.trim()||x.category;x.date=date;x.note=note.trim();save();render()}
-function deleteTx(id){if(confirm('Delete this transaction permanently?')){data.transactions=data.transactions.filter(x=>x.id!==id);save();render()}}
+function editTx(id){let x=data.transactions.find(t=>t.id===id);if(!x)return;let v=prompt('Amount (₹)',x.amount);if(v===null)return;if(!Number.isFinite(Number(v))||Number(v)<=0){alert('Please enter a valid amount.');return}let category=prompt('Category',x.category);if(category===null)return;let date=prompt('Date (YYYY-MM-DD)',x.date);if(date===null)return;if(!validDate(date)){alert('Enter a real date in YYYY-MM-DD format.');return}let note=prompt('Note',x.note||'');if(note===null)return;const previous=snapshotData();x.amount=Number(v);x.category=category.trim()||x.category;x.date=date;x.note=note.trim();if(rollbackSave(previous))render()}
+function deleteTx(id){if(confirm('Delete this transaction permanently?')){const previous=snapshotData();data.transactions=data.transactions.filter(x=>x.id!==id);if(rollbackSave(previous))render()}}
 function renderInsights(){const months=data.plan.map(p=>{const key=p.month.split(' ')[0]+' '+p.month.split(' ')[1];const [mon,yr]=p.month.split(' ');const idx=new Date(yr+' '+mon+' 1').getMonth();const spent=data.transactions.filter(t=>t.type==='expense'&&t.date&&t.date.slice(0,7)===yr+'-'+String(idx+1).padStart(2,'0')).reduce((s,t)=>s+Number(t.amount||0),0);return {...p,spent}});$('monthlyActual').innerHTML=months.map(x=>'<tr><td class="month">'+x.month+'</td><td>'+money(x.amount)+'</td><td class="'+(x.spent>x.amount?'red':'mint')+'">'+money(x.spent)+'</td><td class="'+(x.amount-x.spent<0?'red':'muted')+'">'+money(x.amount-x.spent)+'</td></tr>').join('');const years=[2027,2028,2029].map(y=>({year:y,total:data.plan.filter(p=>p.month.endsWith(String(y))).reduce((s,p)=>s+Number(p.amount||0),0)}));const max=Math.max(...years.map(x=>x.total),1);$('yearOverview').innerHTML=years.map(x=>'<div><div class="cat-top"><b>'+x.year+'</b><b>'+money(x.total)+'</b></div><div class="track"><span style="width:'+(x.total/max*100)+'%"></span></div></div>').join('')}
 function renderCats(){$('categories').innerHTML=Object.entries(cats).map(([name,amount])=>{let actual=data.transactions.filter(x=>x.type==='expense'&&x.category===name).reduce((s,x)=>s+Number(x.amount||0),0),pct=Math.min(100,actual/amount*100);return '<div><div class="cat-top"><b>'+name+'</b><span class="muted">'+money(actual)+' <span class="muted">/ '+money(amount)+'</span></span></div><div class="track"><span style="width:'+pct+'%"></span></div></div>'}).join('')}
 function download(name,content,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function exportCSV(){let rows=[['Date','Type','Category','Amount','Note'],...data.transactions.map(x=>[x.date,x.type,x.category,x.amount,x.note||''])],csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');download('budget-transactions.csv',csv,'text/csv')}
+function exportCSV(){const safeCell=value=>{let text=String(value??'');if(/^[\\s]*[=+\\-@\\t\\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"'};const rows=[['Date','Type','Category','Amount','Note'],...data.transactions.map(x=>[x.date,x.type,x.category,x.amount,x.note||''])];const csv=rows.map(row=>row.map(safeCell).join(',')).join('\\r\\n');download('budget-transactions.csv','\\ufeff'+csv,'text/csv;charset=utf-8')}
 const BACKUP_KDF_ITERATIONS=310000;
 const BACKUP_AAD=new TextEncoder().encode('Budgetly encrypted backup v1');
 function bytesToBase64(bytes){
