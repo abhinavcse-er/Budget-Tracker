@@ -66,7 +66,7 @@ console.log('PASS: strict calendar date validation');
 const csvCellSource = extractFunction('csvCell');
 const csvCell = new Function(`${csvCellSource}; return csvCell;`)();
 assert.equal(csvCell('=1+1'), "\"'=1+1\"", 'formula-leading CSV cells must be neutralized');
-assert.equal(csvCell('  @SUM(A1:A2)'), "\"  @SUM(A1:A2)\"", 'whitespace-prefixed formulas must be neutralized');
+assert.equal(csvCell('  @SUM(A1:A2)'), "\"'  @SUM(A1:A2)\"", 'whitespace-prefixed formulas must be neutralized');
 assert.equal(csvCell('normal, value'), "\"normal, value\"", 'ordinary CSV text must remain valid');
 console.log('PASS: CSV formula-injection protection');
 
